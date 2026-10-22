@@ -2,6 +2,12 @@
 
 All notable changes to crate-agent. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] — 2026-10-22
+
+### Security
+
+- Rebuilt with Go 1.27.3 after the eMudhra CA compromise. Go 1.27.3 blocks the eight compromised intermediates in its own verifier; the workflows pinned Go 1.22 with `check-latest`, and `go.mod` now requires 1.27.3. No source change.
+
 ## [1.4.0] — 2026-09-12
 
 ### Added — compressed objects (Crate 1.2)
