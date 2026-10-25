@@ -2,6 +2,13 @@
 
 All notable changes to crate-agent. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added — Argon2id passphrase slots (pairs with crate 1.3)
+
+- `.crate/crate.json` passphrase slots may now name `"kdf": "Argon2id"` with `m` (KiB), `t` and `p`; the daemon derives them with `golang.org/x/crypto/argon2.IDKey`. PBKDF2 slots work as before. Parameters outside m 8 192–262 144 KiB, t 1–10, p 1–4 are refused, so a tampered `crate.json` can neither weaken a slot nor exhaust memory. Known answers shared with the browser: `internal/kdf/testdata/browser-argon2id-kat.json`; a browser-sealed folder: `internal/cratejson/testdata/browser-argon2id-crate.json`.
+- The config records the KDF the capability is sealed under (`kdf`, `kdf_iter`, `kdf_m`, `kdf_t`, `kdf_p` in `[crate]`; empty = PBKDF2-600k, so existing configs are unchanged). Reconciliation re-seals the capability when the folder's salt **or** KDF changes, and `start` derives with the recorded KDF. This also fixes a latent fault: a PBKDF2 slot with a count other than 600 000 re-sealed the capability under that count, and the next `start` derived with 600 000 and failed.
+
 ## [1.4.1] — 2026-10-22
 
 ### Security

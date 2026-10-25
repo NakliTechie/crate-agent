@@ -233,10 +233,15 @@ func reconcileV11(in ReconcileInput, doc *Doc, logger *slog.Logger) ReconcileRes
 		return ReconcileResult{Action: ActionFailed}
 	}
 
-	// Derive passphrase-KEK = capability KEK for v1.1. Use the iteration
-	// count stored in the wrap (so future bumps to higher iter counts are
-	// honoured without a code change).
-	capabilityKEK := kdf.DerivePassphraseKEK(in.Passphrase, canonicalSalt, pw.IterOrDefault())
+	// Derive passphrase-KEK = capability KEK for v1.1 with the KDF the
+	// slot names (PBKDF2 at its stored count, or Argon2id at its stored
+	// parameters), so a stronger slot is honoured without a code change.
+	slotKDF := pw.Params()
+	capabilityKEK, err := slotKDF.Derive([]byte(in.Passphrase), canonicalSalt)
+	if err != nil {
+		logger.Warn("v1.1 reconciliation: passphrase_wrap kdf refused", "err", err)
+		return ReconcileResult{Action: ActionFailed}
+	}
 
 	// Unwrap the content key (= payload master key downstream).
 	contentKey, err := payload.UnwrapKey(capabilityKEK, pwIV, pwCT)
@@ -257,7 +262,9 @@ func reconcileV11(in ReconcileInput, doc *Doc, logger *slog.Logger) ReconcileRes
 		logger.Warn("v1.1 reconciliation: parse local salt failed", "err", err)
 		return ReconcileResult{Action: ActionFailed}
 	}
-	if !bytes.Equal(localSalt, canonicalSalt) {
+	// The boot path derives the capability KEK from the config's salt and
+	// KDF, so either one changing means the blob must be re-sealed.
+	if !bytes.Equal(localSalt, canonicalSalt) || in.Cfg.Crate.KDFParams() != slotKDF {
 		nonce, err := sdkcrypto.RandomNonce()
 		if err != nil {
 			zero(capabilityKEK)
@@ -273,6 +280,7 @@ func reconcileV11(in ReconcileInput, doc *Doc, logger *slog.Logger) ReconcileRes
 			return ReconcileResult{Action: ActionFailed}
 		}
 		in.Cfg.Crate.Salt = base64.StdEncoding.EncodeToString(canonicalSalt)
+		in.Cfg.Crate.SetKDFParams(slotKDF)
 		in.Cfg.Crate.CapabilityNonce = base64.StdEncoding.EncodeToString(nonce)
 		in.Cfg.Crate.PairingToken = base64.StdEncoding.EncodeToString(sealed)
 		if err := config.Write(in.CfgPath, in.Cfg); err != nil {
@@ -281,7 +289,7 @@ func reconcileV11(in ReconcileInput, doc *Doc, logger *slog.Logger) ReconcileRes
 			logger.Warn("v1.1 reconciliation: rewrite config failed", "err", err)
 			return ReconcileResult{Action: ActionFailed}
 		}
-		logger.Info("v1.1 reconciliation: salt rotated, capability re-encrypted, content key unwrapped")
+		logger.Info("v1.1 reconciliation: salt or kdf rotated, capability re-encrypted, content key unwrapped", "kdf", slotKDF.Algo)
 	} else {
 		logger.Info("v1.1 reconciliation: salt already canonical; content key unwrapped")
 	}

@@ -1,0 +1,6 @@
+{
+  "producer": "crate browser lib/vault.js sealVault (Argon2id passphrase slot)",
+  "passphrase": "sphere-cancel-scan-blanket-interest",
+  "content_key": "BoqUjM9EZOMm2xhLEo0a+SkzszrVUhk4pxk6i8Iar+g=",
+  "crate_json": "{\n  \"v\": 1,\n  \"version\": \"1.1\",\n  \"passphrase_wrap\": {\n    \"kdf\": \"Argon2id\",\n    \"m\": 19456,\n    \"t\": 2,\n    \"p\": 1,\n    \"salt\": \"++ZdYTTp7ijNeqVYgdnu/A==\",\n    \"iv\": \"gkGN9CmPCUD4fMbz\",\n    \"ct\": \"tLvzPzRZiIHyFkH67TPHm8HrvCHGORrF1TsXXQAaYN1bXlfK5kMPK23k7FR3Gb6P\"\n  },\n  \"created_at\": \"2026-10-25T17:49:13.243Z\",\n  \"created_by\": \"gen-argon2id-fixture\"\n}"
+}

@@ -24,7 +24,6 @@ import (
 	"github.com/NakliTechie/crate-agent/internal/config"
 	"github.com/NakliTechie/crate-agent/internal/cratejson"
 	"github.com/NakliTechie/crate-agent/internal/httpc"
-	"github.com/NakliTechie/crate-agent/internal/kdf"
 	"github.com/NakliTechie/crate-agent/internal/manifest"
 	"github.com/NakliTechie/crate-agent/internal/pidfile"
 	"github.com/NakliTechie/crate-agent/internal/puller"
@@ -130,7 +129,12 @@ func runStart(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return exitErr(exitConfigError, fmt.Errorf("pairing_token b64: %w", err))
 	}
-	masterKey := kdf.DeriveMasterKey(passphrase, salt)
+	// The capability KEK uses whatever KDF reconciliation last recorded
+	// (empty = PBKDF2-600k, what `pair` writes).
+	masterKey, err := cfg.Crate.KDFParams().Derive([]byte(passphrase), salt)
+	if err != nil {
+		return exitErr(exitConfigError, fmt.Errorf("kdf: %w", err))
+	}
 	// Keep the passphrase reachable for the reconciliation step below
 	// (re-derive master key if the canonical salt differs from local).
 	// Cleared after reconciliation completes.

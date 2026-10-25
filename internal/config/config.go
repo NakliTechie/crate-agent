@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+
+	"github.com/NakliTechie/crate-agent/internal/kdf"
 )
 
 // Config mirrors the schema in crate-daemon-handoff-v1.0.md §"Config file
@@ -58,6 +60,32 @@ type CrateSection struct {
 	CapabilityNonce   string `toml:"capability_nonce,omitempty"`  // base64, written by `pair`
 	TransportPubkey   string `toml:"transport_pubkey,omitempty"`  // base64, written by `pair`
 	CapabilityExpires int64  `toml:"capability_expires,omitempty"` // unix seconds
+
+	// The KDF the capability KEK is derived with (Salt is its salt).
+	// Empty means PBKDF2-SHA256 at 600k — what `pair` writes and every
+	// config before 1.5 holds. Reconciliation sets these when the
+	// folder's passphrase slot names another KDF (Argon2id).
+	KDF     string `toml:"kdf,omitempty"`
+	KDFIter int    `toml:"kdf_iter,omitempty"`
+	KDFM    int    `toml:"kdf_m,omitempty"` // Argon2id KiB
+	KDFT    int    `toml:"kdf_t,omitempty"` // Argon2id passes
+	KDFP    int    `toml:"kdf_p,omitempty"` // Argon2id lanes
+}
+
+// KDFParams returns the KDF the capability KEK is derived with.
+func (c CrateSection) KDFParams() kdf.Params {
+	return kdf.Params{Algo: c.KDF, Iter: c.KDFIter, M: c.KDFM, T: c.KDFT, P: c.KDFP}.Normalized()
+}
+
+// SetKDFParams records p, leaving the fields empty for the PBKDF2-600k
+// default so configs that never left it stay byte-identical.
+func (c *CrateSection) SetKDFParams(p kdf.Params) {
+	p = p.Normalized()
+	if p == (kdf.Params{}).Normalized() {
+		c.KDF, c.KDFIter, c.KDFM, c.KDFT, c.KDFP = "", 0, 0, 0, 0
+		return
+	}
+	c.KDF, c.KDFIter, c.KDFM, c.KDFT, c.KDFP = p.Algo, p.Iter, p.M, p.T, p.P
 }
 
 // Defaults supplies sensible values for optional fields. Callers merge

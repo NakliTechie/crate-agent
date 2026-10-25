@@ -1,0 +1,30 @@
+{
+  "producer": "crate browser lib/crypto.js deriveKEKArgon2id (hash-wasm 4.12.0)",
+  "note": "Argon2id v1.3, 32-byte output, no secret/AD; secret is UTF-8; crate-agent internal/kdf must reproduce every kek",
+  "vectors": [
+    {
+      "secret": "sphere-cancel-scan-blanket-interest",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "m": 19456,
+      "t": 2,
+      "p": 1,
+      "kek": "9dc36dcdf22eeb2f0212bdda6fdd70e67b7ed6e05de0a4df4a840f59fca4dac6"
+    },
+    {
+      "secret": "correct horse battery staple",
+      "salt": "f0e0d0c0b0a090807060504030201000",
+      "m": 65536,
+      "t": 1,
+      "p": 1,
+      "kek": "c5fe3ba737fa009daca7c3d2e75e97c1528cf4781240d8233f3949371057cde3"
+    },
+    {
+      "secret": "पासफ़्रेज़-unicode",
+      "salt": "11111111111111111111111111111111",
+      "m": 8192,
+      "t": 3,
+      "p": 2,
+      "kek": "40660eb7868ce2b7390f2b5b25eea8de6919ec492f7d3eae4bc5e4bc4bd52a4c"
+    }
+  ]
+}

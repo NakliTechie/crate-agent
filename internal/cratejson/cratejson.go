@@ -26,6 +26,8 @@
 //         "iv":   "<base64 12 bytes>",
 //         "ct":   "<base64 48 bytes — 32-byte key + 16-byte GCM tag>"
 //       },
+//       // A passphrase_wrap written by crate ≥ 1.3 names Argon2id instead:
+//       //   "kdf": "Argon2id", "m": 19456, "t": 2, "p": 1   (m in KiB; no iter)
 //       "recovery_wrap": {                   // OPTIONAL — present if user enabled recovery
 //         "kdf":  "PBKDF2-SHA256",
 //         "iter": 600000,
@@ -55,6 +57,7 @@ import (
 	"net/http"
 
 	"github.com/NakliTechie/crate-agent/internal/httpc"
+	"github.com/NakliTechie/crate-agent/internal/kdf"
 )
 
 // CratePath is the canonical key for the metadata blob. The slash is part of
@@ -74,9 +77,15 @@ const (
 // Wrap is a single key-encryption-key slot in a v1.1 crate.json. The same
 // content key is wrapped under one or more KEKs (passphrase, recovery,
 // future hardware-key), each independently able to unwrap it.
+//
+// KDF is "PBKDF2-SHA256" (with Iter) or, for a passphrase slot written by
+// crate ≥ 1.3, "Argon2id" (with M KiB, T passes, P lanes and no Iter).
 type Wrap struct {
 	KDF  string `json:"kdf"`
-	Iter int    `json:"iter"`
+	Iter int    `json:"iter,omitempty"`
+	M    int    `json:"m,omitempty"`
+	T    int    `json:"t,omitempty"`
+	P    int    `json:"p,omitempty"`
 	Salt string `json:"salt"` // base64 std OR url-safe; 16 bytes when decoded
 	IV   string `json:"iv"`   // base64; 12 bytes when decoded
 	CT   string `json:"ct"`   // base64; 48 bytes when decoded (key + GCM tag)
@@ -181,11 +190,15 @@ func (w *Wrap) Validate() error {
 	if w == nil {
 		return errors.New("wrap is nil")
 	}
-	if w.KDF != "" && w.KDF != wrapKDFAlgorithm {
-		return fmt.Errorf("kdf %q not supported (expected %s)", w.KDF, wrapKDFAlgorithm)
+	if w.KDF == "" || w.KDF == wrapKDFAlgorithm {
+		// A PBKDF2 slot must state its count; Params() would default a
+		// missing one, so check before it does.
+		if w.Iter < wrapMinIter {
+			return fmt.Errorf("iter %d too low (minimum %d)", w.Iter, wrapMinIter)
+		}
 	}
-	if w.Iter < wrapMinIter {
-		return fmt.Errorf("iter %d too low (minimum %d)", w.Iter, wrapMinIter)
+	if err := w.Params().Validate(); err != nil {
+		return err
 	}
 	if _, err := w.SaltBytes(); err != nil {
 		return err
@@ -213,6 +226,12 @@ func (w *Wrap) IVBytes() ([]byte, error) {
 // 32-byte wrapped content key + 16-byte AES-GCM auth tag).
 func (w *Wrap) CTBytes() ([]byte, error) {
 	return decodeBase64Bytes(w.CT, "ct", wrapCTLen)
+}
+
+// Params returns the KDF and parameters this slot was sealed with, in
+// the form kdf.Params.Derive takes and the config records.
+func (w *Wrap) Params() kdf.Params {
+	return kdf.Params{Algo: w.KDF, Iter: w.Iter, M: w.M, T: w.T, P: w.P}.Normalized()
 }
 
 // IterOrDefault returns the wrap's PBKDF2 iteration count, falling back to
