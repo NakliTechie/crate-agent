@@ -2,7 +2,11 @@
 
 All notable changes to crate-agent. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.2] — 2026-11-29
+
+### Changed
+
+- macOS binaries are signed with a Developer ID and notarized by Apple. They are built on the maintainer's Mac by `scripts/release-macos.sh`; the Linux binaries are still built by the release workflow.
 
 ### Added — Argon2id passphrase slots (pairs with crate 1.3)
 
