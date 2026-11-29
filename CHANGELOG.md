@@ -2,6 +2,12 @@
 
 All notable changes to crate-agent. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.3] — 2026-11-29
+
+### Security
+
+- Built with Go 1.27.4, which fixes GO-2026-6859 (a net/http crash). `go.mod` and both workflows now use Go 1.27.4. No source change.
+
 ## [1.4.2] — 2026-11-29
 
 ### Changed
