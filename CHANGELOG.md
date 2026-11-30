@@ -2,6 +2,12 @@
 
 All notable changes to crate-agent. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.4] — 2026-11-30
+
+### Security
+
+- Dependencies upgraded to their latest versions. golang.org/x/crypto moves from 0.51.0 to 0.59.0, which fixes 17 advisories, among them GO-2026-6354 and GO-2026-6355; crate-agent's code never called the affected functions. The Argon2id passphrase-slot tests pass on the new version. modernc.org/sqlite moves from 1.50.1 to 1.63.0. `govulncheck` reports no vulnerabilities. No source change.
+
 ## [1.4.3] — 2026-11-29
 
 ### Security
